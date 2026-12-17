@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZONA SULSEL — Bacaan Warga Sulsel</title>
+  <link rel="icon" type="image/png" href="asset/img/logo-zonasulsel.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            zsBlue: '#003399',
+            zsDark: '#002266',
+            zsOrange: '#F03E00',
+            zsBg: '#F3F4F6'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .line-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .nav-scroll::-webkit-scrollbar { display: none; }
+    .nav-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-zsBg text-gray-800 font-sans antialiased">
+
+  <!-- TOP UTILITY BAR -->
+  <div class="bg-zsDark text-white text-xs">
+    <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-4">
+        <span id="currentDate">Kamis, 17 Desember 2026</span>
+        <span class="hidden sm:inline text-blue-300">|</span>
+        <span id="statusBadge" class="inline-flex items-center gap-1.5 bg-amber-500/20 text-amber-200 border border-amber-400/40 px-2.5 py-0.5 rounded-full">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span> Memeriksa koneksi Firebase...
+        </span>
+      </div>
+      <div class="flex items-center gap-4">
+        <button onclick="switchMode('public')" id="btnModePublic" class="font-semibold text-white underline underline-offset-4">Portal Publik</button>
+        <button onclick="switchMode('admin')" id="btnModeAdmin" class="bg-zsOrange hover:bg-orange-600 text-white font-semibold px-3 py-1 rounded transition">
+          Panel Redaksi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER & LOGO -->
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col md:flex-row items-center justify-between gap-4">
+      <a href="#" onclick="filterCategory('SEMUA'); switchMode('public'); return false;" class="flex items-center gap-3">
+        <img id="siteLogoImg" src="asset/img/logo-zonasulsel.png" alt="ZONA SULSEL" class="h-12 w-auto object-contain"
+             onerror="this.style.display='none'; document.getElementById('siteLogoSvg').classList.remove('hidden');" />
+        <div id="siteLogoSvg" class="hidden flex items-center gap-2">
+          <svg width="44" height="44" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="30" fill="#003399"/>
+            <path d="M16 20H46L34 32H46" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M18 40H44" stroke="#F03E00" stroke-width="6" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <div class="text-2xl font-black tracking-tight leading-none">
+              <span class="text-zsBlue">ZONA</span><span class="text-zsOrange">SULSEL</span>
+            </div>
+            <div class="text-[11px] font-semibold text-zsOrange tracking-wide text-right">Bacaan Warga Sulsel</div>
+          </div>
+        </div>
+      </a>
+
+      <!-- SEARCH BAR -->
+      <div class="w-full md:w-96 relative">
+        <input type="text" id="searchInput" oninput="renderPublicPortal()" placeholder="Cari berita, topik, atau daerah..."
+               class="w-full pl-4 pr-10 py-2 text-sm border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-zsBlue focus:border-transparent" />
+        <svg class="w-4 h-4 text-gray-400 absolute right-3.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- CHANNEL NAVIGATION -->
+    <nav class="bg-zsBlue text-white">
+      <div class="max-w-7xl mx-auto px-4 flex items-center gap-1 overflow-x-auto nav-scroll" id="categoryNav"></div>
+    </nav>
+  </header>
+
+  <!-- ==================== PUBLIC PORTAL ==================== -->
+  <main id="publicView" class="max-w-7xl mx-auto px-4 py-6">
+    <!-- HERO SLIDER -->
+    <section id="heroSection" class="mb-8">
+      <div class="relative rounded-xl overflow-hidden bg-zsDark shadow-lg h-[360px] md:h-[430px]" id="heroSliderContainer">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <!-- MAIN NEWS FEED -->
+      <div class="lg:col-span-8">
+        <div class="flex items-center justify-between border-b-2 border-zsBlue pb-2 mb-5">
+          <h2 class="text-xl font-extrabold text-zsDark flex items-center gap-2">
+            <span class="w-2.5 h-6 bg-zsOrange rounded-sm inline-block"></span>
+            <span id="feedTitle">BERITA TERBARU</span>
+          </h2>
+          <span id="feedCount" class="text-xs font-medium text-gray-500"></span>
+        </div>
+
+        <div id="newsFeedList" class="space-y-4"></div>
+
+        <!-- PAGINATION -->
+        <div id="paginationContainer" class="mt-8 flex items-center justify-center gap-2"></div>
+      </div>
+
+      <!-- SIDEBAR -->
+      <aside class="lg:col-span-4 space-y-6">
+        <!-- TERPOPULER -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+          <div class="bg-zsBlue text-white px-4 py-3 font-bold text-sm tracking-wide flex items-center justify-between">
+            <span>TERPOPULER</span>
+            <span class="text-zsOrange bg-white text-[10px] font-black px-2 py-0.5 rounded">HITS</span>
+          </div>
+          <div id="popularList" class="divide-y divide-gray-100"></div>
+        </div>
+
+        <!-- SOROTAN DAERAH -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+          <div class="bg-zsDark text-white px-4 py-3 font-bold text-sm tracking-wide border-l-4 border-zsOrange">
+            SOROTAN SULSEL
+          </div>
+          <div id="regionalList" class="p-4 space-y-4"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ==================== ADMIN PANEL ==================== -->
+  <section id="adminView" class="hidden max-w-7xl mx-auto px-4 py-6">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl font-black text-zsDark">Panel Redaksi & Manajemen Artikel</h1>
+        <p class="text-sm text-gray-500">Terintegrasi Firebase Firestore & Firebase Storage (otomatis fallback ke LocalStorage bila belum dikonfigurasi).</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="openArticleForm()" class="bg-zsOrange hover:bg-orange-600 text-white text-sm font-bold px-4 py-2 rounded-lg shadow transition">
+          + Tambah Artikel Baru
+        </button>
+        <button onclick="exportDataJson()" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-semibold px-4 py-2 rounded-lg transition">
+          Export JSON
+        </button>
+        <button onclick="resetDemoData()" class="bg-white border border-red-200 hover:bg-red-50 text-red-600 text-sm font-semibold px-4 py-2 rounded-lg transition">
+          Reset Data
+        </button>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+        <div class="text-xs font-semibold text-gray-500 uppercase">Total Artikel</div>
+        <div id="statTotal" class="text-2xl font-black text-zsDark mt-1">0</div>
+      </div>
+      <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+        <div class="text-xs font-semibold text-gray-500 uppercase">Tayang</div>
+        <div id="statPublished" class="text-2xl font-black text-green-600 mt-1">0</div>
+      </div>
+      <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+        <div class="text-xs font-semibold text-gray-500 uppercase">Draft</div>
+        <div id="statDraft" class="text-2xl font-black text-amber-500 mt-1">0</div>
+      </div>
+      <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+        <div class="text-xs font-semibold text-gray-500 uppercase">Headline Slider</div>
+        <div id="statHeadline" class="text-2xl font-black text-zsOrange mt-1">0</div>
+      </div>
+    </div>
+
+    <!-- BRAND SETTINGS -->
+    <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm mb-6 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <img id="adminLogoPreview" src="asset/img/logo-zonasulsel.png" alt="Logo" class="h-10 w-auto object-contain border rounded p-1 bg-gray-50" />
+        <div>
+          <div class="text-sm font-bold text-zsDark">Pengaturan Identitas Media</div>
+          <div class="text-xs text-gray-500">Unggah logo lokal baru jika ingin mengganti <code>asset/img/logo-zonasulsel.png</code>.</div>
+        </div>
+      </div>
+      <label class="cursor-pointer bg-zsBlue hover:bg-zsDark text-white text-xs font-bold px-4 py-2 rounded-lg transition">
+        Unggah Logo Lokal
+        <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+      </label>
+    </div>
+
+    <!-- ADMIN FILTERS -->
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div class="p-4 border-b border-gray-200 flex flex-col sm:flex-row gap-3 justify-between">
+        <input type="text" id="adminSearch" oninput="renderAdminTable()" placeholder="Cari judul atau penulis..."
+               class="sm:w-72 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-zsBlue" />
+        <select id="adminStatusFilter" onchange="renderAdminTable()"
+                class="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-zsBlue">
+          <option value="ALL">Semua Status</option>
+          <option value="Tayang">Tayang</option>
+          <option value="Draft">Draft</option>
+        </select>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-gray-50 text-gray-600 font-semibold border-b border-gray-200">
+            <tr>
+              <th class="px-4 py-3">Artikel</th>
+              <th class="px-4 py-3">Kanal</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3">Tanggal</th>
+              <th class="px-4 py-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="adminTableBody" class="divide-y divide-gray-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== READ ARTICLE MODAL ==================== -->
+  <div id="articleModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="relative h-64 md:h-80 bg-zsDark">
+        <img id="modalImg" src="" alt="" class="w-full h-full object-cover" onerror="this.src='asset/img/pelabuhan-makassar.jpg'" />
+        <button onclick="closeArticleModal()" class="absolute top-4 right-4 bg-black/60 hover:bg-black text-white w-9 h-9 rounded-full flex items-center justify-center font-bold">✕</button>
+        <span id="modalCategory" class="absolute bottom-4 left-4 bg-zsOrange text-white text-xs font-bold px-3 py-1 rounded uppercase"></span>
+      </div>
+      <div class="p-6 md:p-8">
+        <div class="text-xs text-gray-500 mb-2 flex items-center gap-3">
+          <span id="modalDate"></span>
+          <span>•</span>
+          <span>Oleh <strong id="modalAuthor" class="text-gray-700"></strong></span>
+          <span>•</span>
+          <span id="modalViews"></span> pembaca
+        </div>
+        <h2 id="modalTitle" class="text-2xl md:text-3xl font-black text-zsDark leading-tight mb-4"></h2>
+        <p id="modalSummary" class="text-base font-medium text-gray-600 italic border-l-4 border-zsOrange pl-4 mb-6"></p>
+        <div id="modalContent" class="prose max-w-none text-gray-700 leading-relaxed space-y-4"></div>
+        <div class="mt-8 pt-4 border-t border-gray-200 flex items-center justify-between">
+          <button onclick="copyArticleLink()" class="bg-zsBlue hover:bg-zsDark text-white text-xs font-bold px-4 py-2 rounded-lg transition">
+            Salin Tautan Berita
+          </button>
+          <button onclick="closeArticleModal()" class="text-sm font-semibold text-gray-500 hover:text-gray-800">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN FORM MODAL ==================== -->
+  <div id="formModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6">
+      <div class="flex items-center justify-between border-b pb-3 mb-4">
+        <h3 id="formModalTitle" class="text-xl font-black text-zsDark">Tambah Artikel Baru</h3>
+        <button onclick="closeArticleForm()" class="text-gray-400 hover:text-gray-700 font-bold text-xl">✕</button>
+      </div>
+      <form id="articleForm" onsubmit="saveArticle(event)" class="space-y-4">
+        <input type="hidden" id="editId" />
+        <input type="hidden" id="editImagePath" />
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Judul Berita *</label>
+          <input type="text" id="inputTitle" required class="w-full px-3 py-2 text-sm border rounded-lg focus:ring-2 focus:ring-zsBlue" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Kanal *</label>
+            <select id="inputCategory" class="w-full px-3 py-2 text-sm border rounded-lg"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Status *</label>
+            <select id="inputStatus" class="w-full px-3 py-2 text-sm border rounded-lg">
+              <option value="Tayang">Tayang</option>
+              <option value="Draft">Draft</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Penulis</label>
+            <input type="text" id="inputAuthor" value="Redaksi" class="w-full px-3 py-2 text-sm border rounded-lg" />
+          </div>
+        </div>
+
+        <!-- UNGGAH GAMBAR COVER (FIREBASE STORAGE + LOCAL FALLBACK) -->
+        <div class="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-4 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <label class="block text-xs font-bold text-gray-700">Unggah File Gambar Cover</label>
+              <p class="text-[11px] text-gray-500">JPG / PNG / WebP (disarankan maks. 2 MB). Otomatis tersimpan ke Firebase Storage jika aktif.</p>
+            </div>
+            <label class="cursor-pointer inline-flex items-center justify-center bg-zsOrange hover:bg-orange-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition shrink-0">
+              Pilih File Foto
+              <input type="file" id="inputImageFile" accept="image/*" class="hidden" onchange="previewCoverFile(event)" />
+            </label>
+          </div>
+
+          <div id="coverPreviewWrap" class="hidden flex items-center gap-3 bg-white p-2 rounded-lg border border-gray-200">
+            <img id="coverPreviewImg" src="" alt="Preview Cover" class="w-24 h-16 object-cover rounded bg-zsDark" />
+            <div class="text-xs text-gray-600 truncate flex-1">
+              <div id="coverPreviewName" class="font-bold text-zsDark truncate"></div>
+              <div id="coverPreviewInfo" class="text-[11px] text-gray-400"></div>
+            </div>
+            <button type="button" onclick="clearSelectedFile()" class="text-xs text-red-600 font-bold hover:underline px-2">Hapus</button>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-gray-600 mb-1">Atau gunakan Path / URL Gambar Cover</label>
+            <input type="text" id="inputImage" placeholder="asset/img/pelabuhan-makassar.jpg" class="w-full px-3 py-2 text-sm bg-white border rounded-lg" oninput="updateUrlPreview(this.value)" />
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button type="button" onclick="setCoverPath('asset/img/pelabuhan-makassar.jpg')" class="text-[11px] bg-white border hover:bg-gray-100 px-2 py-1 rounded">Pelabuhan</button>
+              <button type="button" onclick="setCoverPath('asset/img/pantai-losari.jpg')" class="text-[11px] bg-white border hover:bg-gray-100 px-2 py-1 rounded">Pantai Losari</button>
+              <button type="button" onclick="setCoverPath('asset/img/wisuda-kampus.jpg')" class="text-[11px] bg-white border hover:bg-gray-100 px-2 py-1 rounded">Wisuda</button>
+              <button type="button" onclick="setCoverPath('asset/img/stadion-olahraga.jpg')" class="text-[11px] bg-white border hover:bg-gray-100 px-2 py-1 rounded">Stadion</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Ringkasan Singkat *</label>
+          <textarea id="inputSummary" rows="2" required class="w-full px-3 py-2 text-sm border rounded-lg"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Isi Artikel *</label>
+          <textarea id="inputContent" rows="5" required class="w-full px-3 py-2 text-sm border rounded-lg"></textarea>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="inputHeadline" class="w-4 h-4 text-zsOrange rounded" />
+          <label for="inputHeadline" class="text-sm font-semibold text-gray-700">Jadikan Headline Slider Utama</label>
+        </div>
+
+        <div id="saveProgressText" class="hidden text-xs font-semibold text-zsBlue bg-blue-50 border border-blue-200 px-3 py-2 rounded-lg"></div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t">
+          <button type="button" onclick="closeArticleForm()" class="px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 rounded-lg">Batal</button>
+          <button type="submit" id="btnSaveArticle" class="px-5 py-2 text-sm font-bold bg-zsBlue hover:bg-zsDark text-white rounded-lg shadow">Simpan Artikel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-zsDark text-gray-300 mt-12 border-t-4 border-zsOrange">
+    <div class="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div>
+        <div class="text-2xl font-black tracking-tight mb-2">
+          <span class="text-white">ZONA</span><span class="text-zsOrange">SULSEL</span>
+        </div>
+        <p class="text-sm text-gray-400">Bacaan Warga Sulsel — Menyajikan informasi aktual, terpercaya, dan berimbang dari Sulawesi Selatan dan Nasional.</p>
+      </div>
+      <div>
+        <h4 class="text-white font-bold text-sm mb-3 uppercase tracking-wider">Pedoman & Informasi</h4>
+        <ul class="space-y-2 text-xs">
+          <li><a href="#" class="hover:text-white">Tentang Kami</a></li>
+          <li><a href="#" class="hover:text-white">Pedoman Media Cyber</a></li>
+          <li><a href="#" class="hover:text-white">Disclaimer</a></li>
+          <li><a href="#" class="hover:text-white">Kontak Redaksi</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="text-white font-bold text-sm mb-3 uppercase tracking-wider">Redaksi</h4>
+        <p class="text-xs text-gray-400">Jl. Urip Sumoharjo, Kota Makassar, Sulawesi Selatan</p>
+        <p class="text-xs text-gray-400 mt-1">Email: redaksi@zonasulsel.com</p>
+      </div>
+    </div>
+    <div class="bg-black/30 py-3 text-center text-xs text-gray-400">
+      &copy; 2026 ZONA SULSEL — Bacaan Warga Sulsel. Prototipe MVP Sistem Informasi Portal Berita.
+    </div>
+  </footer>
+
+  <!-- ==================== FIREBASE SDK + APPLICATION LOGIC ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, updateDoc, deleteDoc,
+      doc, onSnapshot, query, orderBy, serverTimestamp, increment
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import {
+      getStorage, ref, uploadBytes, getDownloadURL, deleteObject
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
+
+    // =========================================================================
+    // GANTI NILAI DI BAWAH DENGAN firebaseConfig DARI FIREBASE CONSOLE ANDA
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "ISI_API_KEY_ANDA",
+      authDomain: "ISI_PROJECT_ID.firebaseapp.com",
+      projectId: "ISI_PROJECT_ID",
+      storageBucket: "ISI_PROJECT_ID.appspot.com",
+      messagingSenderId: "ISI_SENDER_ID",
+      appId: "ISI_APP_ID"
+    };
+
+    const isFirebaseConfigured =
+      firebaseConfig.apiKey &&
+      !firebaseConfig.apiKey.startsWith("ISI_") &&
+      firebaseConfig.projectId &&
+      !firebaseConfig.projectId.startsWith("ISI_");
+
+    const CATEGORIES = ['SEMUA', 'NEWS', 'NASIONAL', 'POLITIK', 'PERISTIWA', 'KRIMINAL', 'EKONOMI', 'OLAHRAGA', 'OTOMOTIF', 'LIFESTYLE', 'PENDIDIKAN'];
+    const STORAGE_KEY = 'zonasulsel_articles_v1';
+    const LOGO_KEY = 'zonasulsel_custom_logo_v1';
+
+    const DEFAULT_ARTICLES = [
+      {
+        id: 'demo-1',
+        title: 'Arus Peti Kemas Pelabuhan Makassar Tumbuh Positif Jelang Akhir Tahun',
+        category: 'EKONOMI',
+        date: '16 Des 2026',
+        author: 'Redaksi',
+        status: 'Tayang',
+        headline: true,
+        views: 2480,
+        image: 'asset/img/pelabuhan-makassar.jpg',
+        imagePath: '',
+        summary: 'Peningkatan ekspor komoditas unggulan Sulawesi Selatan mendorong optimisme pelaku usaha maritim dan logistik.',
+        content: 'Aktivitas bongkar muat peti kemas di Pelabuhan Makassar mengalami peningkatan signifikan sepanjang kuartal keempat tahun 2026. Lonjakan ini terutama ditopang oleh pengiriman komoditas pertanian, perikanan, serta produk olahan industri ke berbagai pelabuhan utama di dalam dan luar negeri.\n\nManajemen pelabuhan menyebutkan efisiensi waktu sandar kapal dan digitalisasi layanan kepelabuhanan turut mempercepat arus distribusi logistik di kawasan Indonesia Timur.'
+      },
+      {
+        id: 'demo-2',
+        title: 'Wajah Baru Pesisir Pantai Losari Jadi Daya Tarik Utama Wisatawan dan Warga',
+        category: 'NEWS',
+        date: '15 Des 2026',
+        author: 'Redaksi',
+        status: 'Tayang',
+        headline: true,
+        views: 1930,
+        image: 'asset/img/pantai-losari.jpg',
+        imagePath: '',
+        summary: 'Penataan infrastruktur kawasan pesisir serta ruang publik terbuka di Kota Makassar menuai apresiasi positif.',
+        content: 'Kawasan pesisir Pantai Losari kini tampil lebih tertata dengan jalur pedestrian yang luas, pencahayaan modern, dan akses transportasi yang semakin lancar. Setiap sore, ratusan warga dan wisatawan memadati area tepi laut untuk menikmati matahari terbenam.\n\nPemerintah daerah menargetkan pengembangan kawasan ini dapat menggerakkan sektor UMKM lokal serta memperkuat identitas Makassar sebagai kota tepi air yang modern.'
+      },
+      {
+        id: 'demo-3',
+        title: 'Ratusan Lulusan Perguruan Tinggi di Makassar Ikuti Prosesi Wisuda Periode Akhir 2026',
+        category: 'PENDIDIKAN',
+        date: '13 Des 2026',
+        author: 'Redaksi',
+        status: 'Tayang',
+        headline: true,
+        views: 1520,
+        image: 'asset/img/wisuda-kampus.jpg',
+        imagePath: '',
+        summary: 'Pihak kampus terus memperkuat kerja sama internasional dan inovasi kurikulum guna menghadapi kebutuhan dunia kerja.',
+        content: 'Ratusan wisudawan dari berbagai fakultas mengikuti prosesi wisuda di auditorium utama dengan penuh khidmat dan kebahagiaan. Dalam sambutannya, pimpinan perguruan tinggi menekankan pentingnya adaptasi teknologi dan integritas profesional bagi para lulusan.\n\nSelain mencetak lulusan unggul, kampus juga memperluas kemitraan dengan industri nasional dan lembaga pendidikan luar negeri.'
+      },
+      {
+        id: 'demo-4',
+        title: 'Pengembangan Stadion dan Taman Kreatif Terpadu Perkuat Ekosistem Olahraga Daerah',
+        category: 'OLAHRAGA',
+        date: '11 Des 2026',
+        author: 'Redaksi',
+        status: 'Tayang',
+        headline: false,
+        views: 1180,
+        image: 'asset/img/stadion-olahraga.jpg',
+        imagePath: '',
+        summary: 'Fasilitas olahraga berstandar modern dipadukan dengan ruang terbuka hijau untuk komunitas kreatif dan masyarakat umum.',
+        content: 'Pembangunan fasilitas olahraga modern yang terintegrasi dengan taman kreatif publik memberikan ruang baru bagi atlet daerah maupun masyarakat untuk beraktivitas. Area jogging track, lapangan hijau, dan zona komunitas kini ramai dimanfaatkan setiap pagi dan sore hari.'
+      }
+    ];
+
+    let db = null;
+    let storage = null;
+    let articlesRef = null;
+    let firebaseActive = false;
+
+    let articles = [];
+    let currentCategory = 'SEMUA';
+    let currentPage = 1;
+    const perPage = 5;
+    let heroIndex = 0;
+    let selectedCoverFile = null;
+
+    function setStatusBadge(mode, label) {
+      const badge = document.getElementById('statusBadge');
+      if (mode === 'firebase') {
+        badge.className = 'inline-flex items-center gap-1.5 bg-green-600/20 text-green-300 border border-green-500/40 px-2.5 py-0.5 rounded-full';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-green-400"></span> ${label}`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 bg-amber-500/20 text-amber-200 border border-amber-400/40 px-2.5 py-0.5 rounded-full';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span> ${label}`;
+      }
+    }
+
+    function formatTodayID() {
+      return new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function loadLocalArticles() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        articles = raw ? JSON.parse(raw) : [...DEFAULT_ARTICLES];
+      } catch (e) {
+        articles = [...DEFAULT_ARTICLES];
+      }
+    }
+
+    function persistLocalArticles() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(articles));
+      } catch (e) {}
+    }
+
+    function initDataSource() {
+      if (isFirebaseConfigured) {
+        try {
+          const app = initializeApp(firebaseConfig);
+          db = getFirestore(app);
+          storage = getStorage(app);
+          articlesRef = collection(db, 'articles');
+          firebaseActive = true;
+          setStatusBadge('firebase', 'Firebase Online (Real-time)');
+
+          const q = query(articlesRef, orderBy('createdAt', 'desc'));
+          onSnapshot(q, (snapshot) => {
+            if (snapshot.empty) {
+              articles = [];
+            } else {
+              articles = snapshot.docs.map((d) => {
+                const data = d.data();
+                return {
+                  id: d.id,
+                  ...data,
+                  image: data.imageUrl || data.image || 'asset/img/pelabuhan-makassar.jpg'
+                };
+              });
+            }
+            renderPublicPortal();
+            if (!document.getElementById('adminView').classList.contains('hidden')) {
+              renderAdminTable();
+            }
+          }, (err) => {
+            console.warn('Firestore error, fallback ke LocalStorage:', err);
+            firebaseActive = false;
+            setStatusBadge('local', 'LocalStorage (Firestore gagal terhubung)');
+            loadLocalArticles();
+            renderPublicPortal();
+          });
+          return;
+        } catch (err) {
+          console.warn('Inisialisasi Firebase gagal, fallback ke LocalStorage:', err);
+        }
+      }
+
+      firebaseActive = false;
+      setStatusBadge('local', 'LocalStorage (Siap dihubungkan ke Firebase)');
+      loadLocalArticles();
+      renderPublicPortal();
+    }
+
+    function loadCustomLogo() {
+      try {
+        const saved = localStorage.getItem(LOGO_KEY);
+        if (saved) {
+          document.getElementById('siteLogoImg').src = saved;
+          document.getElementById('siteLogoImg').style.display = 'block';
+          document.getElementById('siteLogoSvg').classList.add('hidden');
+          document.getElementById('adminLogoPreview').src = saved;
+        }
+      } catch (e) {}
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try { localStorage.setItem(LOGO_KEY, e.target.result); } catch (err) {}
+        document.getElementById('siteLogoImg').src = e.target.result;
+        document.getElementById('siteLogoImg').style.display = 'block';
+        document.getElementById('siteLogoSvg').classList.add('hidden');
+        document.getElementById('adminLogoPreview').src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function initCategoryNav() {
+      const nav = document.getElementById('categoryNav');
+      const select = document.getElementById('inputCategory');
+      nav.innerHTML = CATEGORIES.map(cat => `
+        <button onclick="filterCategory('${cat}')"
+          class="px-3.5 py-2.5 text-xs font-bold tracking-wide whitespace-nowrap transition ${currentCategory === cat ? 'bg-zsOrange text-white' : 'hover:bg-white/10 text-blue-50'}">
+          ${cat}
+        </button>
+      `).join('');
+      select.innerHTML = CATEGORIES.filter(c => c !== 'SEMUA').map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function filterCategory(cat) {
+      currentCategory = cat;
+      currentPage = 1;
+      initCategoryNav();
+      document.getElementById('feedTitle').textContent = cat === 'SEMUA' ? 'BERITA TERBARU' : `KANAL ${cat}`;
+      renderPublicPortal();
+    }
+
+    function switchMode(mode) {
+      const isPublic = mode === 'public';
+      document.getElementById('publicView').classList.toggle('hidden', !isPublic);
+      document.getElementById('adminView').classList.toggle('hidden', isPublic);
+      if (isPublic) renderPublicPortal();
+      else renderAdminTable();
+    }
+
+    function renderHeroSlider() {
+      const headlines = articles.filter(a => a.status === 'Tayang' && a.headline);
+      const container = document.getElementById('heroSliderContainer');
+      if (headlines.length === 0) {
+        container.innerHTML = `<div class="h-full flex items-center justify-center text-white/70">Belum ada berita headline.</div>`;
+        return;
+      }
+      if (heroIndex >= headlines.length) heroIndex = 0;
+      const item = headlines[heroIndex];
+      const safeId = String(item.id).replace(/'/g, "\\'");
+      container.innerHTML = `
+        <img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover" onerror="this.src='asset/img/pelabuhan-makassar.jpg'" />
+        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent"></div>
+        <div class="absolute bottom-0 left-0 right-0 p-6 md:p-10 text-white max-w-4xl">
+          <div class="flex items-center gap-3 mb-3">
+            <span class="bg-zsOrange text-white text-[11px] font-black px-2.5 py-1 rounded uppercase tracking-wider">HEADLINE • ${item.category}</span>
+            <span class="text-xs text-gray-200">${item.date || ''}</span>
+          </div>
+          <h1 onclick="openArticleModal('${safeId}')" class="cursor-pointer hover:underline text-2xl md:text-4xl font-black leading-tight mb-3">
+            ${item.title}
+          </h1>
+          <p class="text-sm md:text-base text-gray-200 line-clamp-2 max-w-2xl">${item.summary}</p>
+        </div>
+        <div class="absolute bottom-5 right-6 flex items-center gap-2">
+          ${headlines.map((_, idx) => `
+            <button onclick="setHeroSlide(${idx})" class="w-2.5 h-2.5 rounded-full transition ${idx === heroIndex ? 'bg-zsOrange w-6' : 'bg-white/50 hover:bg-white'}"></button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function setHeroSlide(idx) {
+      heroIndex = idx;
+      renderHeroSlider();
+    }
+
+    function renderPublicPortal() {
+      renderHeroSlider();
+      const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+      let filtered = articles.filter(a => a.status === 'Tayang');
+      if (currentCategory !== 'SEMUA') filtered = filtered.filter(a => a.category === currentCategory);
+      if (q) {
+        filtered = filtered.filter(a =>
+          (a.title || '').toLowerCase().includes(q) ||
+          (a.summary || '').toLowerCase().includes(q) ||
+          (a.category || '').toLowerCase().includes(q)
+        );
+      }
+
+      document.getElementById('feedCount').textContent = `${filtered.length} artikel ditemukan`;
+      const start = (currentPage - 1) * perPage;
+      const paged = filtered.slice(start, start + perPage);
+
+      const list = document.getElementById('newsFeedList');
+      if (paged.length === 0) {
+        list.innerHTML = `<div class="bg-white p-8 text-center rounded-xl border border-gray-200 text-gray-500">Tidak ada berita yang cocok.</div>`;
+      } else {
+        list.innerHTML = paged.map(a => {
+          const safeId = String(a.id).replace(/'/g, "\\'");
+          return `
+            <article onclick="openArticleModal('${safeId}')" class="cursor-pointer bg-white rounded-xl border border-gray-200 hover:border-zsBlue hover:shadow-md transition overflow-hidden flex flex-col sm:flex-row">
+              <div class="sm:w-56 h-44 sm:h-auto shrink-0 bg-zsDark overflow-hidden">
+                <img src="${a.image}" alt="${a.title}" class="w-full h-full object-cover hover:scale-105 transition duration-300" onerror="this.src='asset/img/pantai-losari.jpg'" />
+              </div>
+              <div class="p-4 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center gap-2 text-[11px] mb-1.5">
+                    <span class="font-bold text-zsOrange uppercase">${a.category}</span>
+                    <span class="text-gray-300">|</span>
+                    <span class="text-gray-500">${a.date || ''}</span>
+                  </div>
+                  <h3 class="text-lg font-extrabold text-zsDark hover:text-zsBlue leading-snug mb-2 line-clamp-2">${a.title}</h3>
+                  <p class="text-sm text-gray-600 line-clamp-2">${a.summary}</p>
+                </div>
+                <div class="mt-3 text-[11px] text-gray-400">Oleh ${a.author || 'Redaksi'} • ${a.views || 0} dibaca</div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      // Sidebar Terpopuler
+      const popular = [...articles].filter(a => a.status === 'Tayang').sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 5);
+      document.getElementById('popularList').innerHTML = popular.map((a, idx) => {
+        const safeId = String(a.id).replace(/'/g, "\\'");
+        return `
+          <div onclick="openArticleModal('${safeId}')" class="cursor-pointer p-3.5 hover:bg-blue-50/60 transition flex items-start gap-3">
+            <span class="text-xl font-black text-zsOrange leading-none mt-0.5">${idx + 1}</span>
+            <div>
+              <div class="text-sm font-bold text-zsDark leading-snug line-clamp-2">${a.title}</div>
+              <div class="text-[11px] text-gray-400 mt-1">${a.category} • ${a.views || 0} views</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Sidebar Sorotan Daerah
+      const regional = [...articles].filter(a => a.status === 'Tayang').slice(0, 3);
+      document.getElementById('regionalList').innerHTML = regional.map(a => {
+        const safeId = String(a.id).replace(/'/g, "\\'");
+        return `
+          <div onclick="openArticleModal('${safeId}')" class="cursor-pointer flex items-center gap-3 group">
+            <img src="${a.image}" alt="${a.title}" class="w-16 h-16 rounded-lg object-cover shrink-0 bg-zsDark" onerror="this.src='asset/img/pelabuhan-makassar.jpg'" />
+            <div>
+              <div class="text-xs font-bold text-zsDark group-hover:text-zsBlue line-clamp-2 leading-snug">${a.title}</div>
+              <div class="text-[10px] text-gray-400 mt-1">${a.date || ''}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Pagination
+      const totalPages = Math.ceil(filtered.length / perPage);
+      const pag = document.getElementById('paginationContainer');
+      if (totalPages <= 1) {
+        pag.innerHTML = '';
+      } else {
+        pag.innerHTML = Array.from({ length: totalPages }, (_, i) => i + 1).map(p => `
+          <button onclick="goPage(${p})" class="w-9 h-9 rounded-lg text-sm font-bold ${p === currentPage ? 'bg-zsBlue text-white' : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'}">${p}</button>
+        `).join('');
+      }
+    }
+
+    function goPage(p) {
+      currentPage = p;
+      renderPublicPortal();
+      window.scrollTo({ top: 300, behavior: 'smooth' });
+    }
+
+    async function openArticleModal(id) {
+      const a = articles.find(x => String(x.id) === String(id));
+      if (!a) return;
+
+      a.views = (a.views || 0) + 1;
+      if (firebaseActive && !String(a.id).startsWith('demo-')) {
+        updateDoc(doc(db, 'articles', String(a.id)), { views: increment(1) }).catch(() => {});
+      } else {
+        persistLocalArticles();
+      }
+
+      document.getElementById('modalImg').src = a.image;
+      document.getElementById('modalCategory').textContent = a.category;
+      document.getElementById('modalDate').textContent = a.date || '';
+      document.getElementById('modalAuthor').textContent = a.author || 'Redaksi';
+      document.getElementById('modalViews').textContent = a.views;
+      document.getElementById('modalTitle').textContent = a.title;
+      document.getElementById('modalSummary').textContent = a.summary;
+      document.getElementById('modalContent').innerHTML = (a.content || '').split('\n\n').map(p => `<p>${p}</p>`).join('');
+      document.getElementById('articleModal').classList.remove('hidden');
+    }
+
+    function closeArticleModal() {
+      document.getElementById('articleModal').classList.add('hidden');
+      renderPublicPortal();
+    }
+
+    function copyArticleLink() {
+      navigator.clipboard?.writeText(window.location.href).catch(() => {});
+      alert('Tautan berita berhasil disalin!');
+    }
+
+    // ==================== COVER FILE UPLOAD HELPERS ====================
+    function previewCoverFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (file.size > 3 * 1024 * 1024) {
+        alert('Ukuran file maksimal 3 MB agar unggahan cepat.');
+        event.target.value = '';
+        return;
+      }
+      selectedCoverFile = file;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        document.getElementById('coverPreviewImg').src = e.target.result;
+        document.getElementById('coverPreviewName').textContent = file.name;
+        document.getElementById('coverPreviewInfo').textContent = `${(file.size / 1024).toFixed(1)} KB • Siap diunggah`;
+        document.getElementById('coverPreviewWrap').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearSelectedFile() {
+      selectedCoverFile = null;
+      document.getElementById('inputImageFile').value = '';
+      document.getElementById('coverPreviewWrap').classList.add('hidden');
+    }
+
+    function updateUrlPreview(val) {
+      if (selectedCoverFile) return;
+      if (val && val.trim()) {
+        document.getElementById('coverPreviewImg').src = val.trim();
+        document.getElementById('coverPreviewName').textContent = 'Pratinjau URL / Path';
+        document.getElementById('coverPreviewInfo').textContent = val.trim();
+        document.getElementById('coverPreviewWrap').classList.remove('hidden');
+      } else {
+        document.getElementById('coverPreviewWrap').classList.add('hidden');
+      }
+    }
+
+    function setCoverPath(p) {
+      clearSelectedFile();
+      document.getElementById('inputImage').value = p;
+      updateUrlPreview(p);
+    }
+
+    function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ==================== ADMIN FUNCTIONS ====================
+    function renderAdminTable() {
+      document.getElementById('statTotal').textContent = articles.length;
+      document.getElementById('statPublished').textContent = articles.filter(a => a.status === 'Tayang').length;
+      document.getElementById('statDraft').textContent = articles.filter(a => a.status === 'Draft').length;
+      document.getElementById('statHeadline').textContent = articles.filter(a => a.headline).length;
+
+      const q = (document.getElementById('adminSearch').value || '').toLowerCase().trim();
+      const st = document.getElementById('adminStatusFilter').value;
+
+      let rows = [...articles];
+      if (st !== 'ALL') rows = rows.filter(a => a.status === st);
+      if (q) rows = rows.filter(a => (a.title || '').toLowerCase().includes(q) || (a.author || '').toLowerCase().includes(q));
+
+      document.getElementById('adminTableBody').innerHTML = rows.map(a => {
+        const safeId = String(a.id).replace(/'/g, "\\'");
+        return `
+          <tr class="hover:bg-gray-50">
+            <td class="px-4 py-3">
+              <div class="flex items-center gap-3">
+                <img src="${a.image}" class="w-14 h-10 rounded object-cover bg-zsDark shrink-0" onerror="this.src='asset/img/pelabuhan-makassar.jpg'" />
+                <div>
+                  <div class="font-bold text-zsDark line-clamp-1">${a.title}</div>
+                  <div class="text-[11px] text-gray-500">Oleh ${a.author || 'Redaksi'} ${a.headline ? '• <span class="text-zsOrange font-bold">HEADLINE</span>' : ''}</div>
+                </div>
+              </div>
+            </td>
+            <td class="px-4 py-3"><span class="text-xs font-bold text-zsBlue bg-blue-50 px-2 py-0.5 rounded">${a.category}</span></td>
+            <td class="px-4 py-3">
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full ${a.status === 'Tayang' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}">${a.status}</span>
+            </td>
+            <td class="px-4 py-3 text-xs text-gray-500">${a.date || ''}</td>
+            <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+              <button onclick="openArticleForm('${safeId}')" class="text-xs font-bold text-zsBlue hover:underline">Edit</button>
+              <button onclick="deleteArticle('${safeId}')" class="text-xs font-bold text-red-600 hover:underline">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openArticleForm(id = null) {
+      clearSelectedFile();
+      document.getElementById('saveProgressText').classList.add('hidden');
+      document.getElementById('btnSaveArticle').disabled = false;
+      document.getElementById('editId').value = id || '';
+      document.getElementById('editImagePath').value = '';
+
+      if (id) {
+        const a = articles.find(x => String(x.id) === String(id));
+        if (!a) return;
+        document.getElementById('formModalTitle').textContent = 'Edit Artikel';
+        document.getElementById('inputTitle').value = a.title;
+        document.getElementById('inputCategory').value = a.category;
+        document.getElementById('inputStatus').value = a.status;
+        document.getElementById('inputAuthor').value = a.author || 'Redaksi';
+        document.getElementById('inputImage').value = a.image || '';
+        document.getElementById('editImagePath').value = a.imagePath || '';
+        document.getElementById('inputSummary').value = a.summary;
+        document.getElementById('inputContent').value = a.content;
+        document.getElementById('inputHeadline').checked = !!a.headline;
+        updateUrlPreview(a.image || '');
+      } else {
+        document.getElementById('formModalTitle').textContent = 'Tambah Artikel Baru';
+        document.getElementById('articleForm').reset();
+        document.getElementById('inputAuthor').value = 'Redaksi';
+        document.getElementById('inputImage').value = 'asset/img/pelabuhan-makassar.jpg';
+        updateUrlPreview('asset/img/pelabuhan-makassar.jpg');
+      }
+      document.getElementById('formModal').classList.remove('hidden');
+    }
+
+    function closeArticleForm() {
+      document.getElementById('formModal').classList.add('hidden');
+    }
+
+    async function saveArticle(e) {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const btn = document.getElementById('btnSaveArticle');
+      const progress = document.getElementById('saveProgressText');
+
+      btn.disabled = true;
+      progress.classList.remove('hidden');
+
+      let finalImageUrl = document.getElementById('inputImage').value.trim() || 'asset/img/pelabuhan-makassar.jpg';
+      let finalImagePath = document.getElementById('editImagePath').value || '';
+
+      try {
+        if (selectedCoverFile) {
+          if (firebaseActive) {
+            progress.textContent = 'Mengunggah foto cover ke Firebase Storage...';
+            const safeName = `${Date.now()}-${selectedCoverFile.name.replace(/\s+/g, '-').toLowerCase()}`;
+            finalImagePath = `covers/${safeName}`;
+            const storageRef = ref(storage, finalImagePath);
+            await uploadBytes(storageRef, selectedCoverFile);
+            finalImageUrl = await getDownloadURL(storageRef);
+          } else {
+            progress.textContent = 'Menyimpan pratinjau foto secara lokal (mode LocalStorage)...';
+            finalImageUrl = await fileToDataUrl(selectedCoverFile);
+          }
+        }
+
+        progress.textContent = firebaseActive ? 'Menyimpan artikel ke Firestore...' : 'Menyimpan artikel ke LocalStorage...';
+
+        const payload = {
+          title: document.getElementById('inputTitle').value.trim(),
+          category: document.getElementById('inputCategory').value,
+          status: document.getElementById('inputStatus').value,
+          author: document.getElementById('inputAuthor').value.trim() || 'Redaksi',
+          imageUrl: finalImageUrl,
+          image: finalImageUrl,
+          imagePath: finalImagePath,
+          summary: document.getElementById('inputSummary').value.trim(),
+          content: document.getElementById('inputContent').value.trim(),
+          headline: document.getElementById('inputHeadline').checked
+        };
+
+        if (firebaseActive) {
+          if (id) {
+            await updateDoc(doc(db, 'articles', String(id)), payload);
+          } else {
+            await addDoc(articlesRef, {
+              ...payload,
+              date: formatTodayID(),
+              views: 0,
+              createdAt: serverTimestamp()
+            });
+          }
+        } else {
+          if (id) {
+            const idx = articles.findIndex(x => String(x.id) === String(id));
+            if (idx !== -1) {
+              articles[idx] = { ...articles[idx], ...payload };
+            }
+          } else {
+            articles.unshift({
+              id: `local-${Date.now()}`,
+              ...payload,
+              date: formatTodayID(),
+              views: 1
+            });
+          }
+          persistLocalArticles();
+          renderAdminTable();
+          renderPublicPortal();
+        }
+
+        closeArticleForm();
+      } catch (err) {
+        alert('Gagal menyimpan artikel: ' + (err.message || err));
+      } finally {
+        btn.disabled = false;
+        progress.classList.add('hidden');
+      }
+    }
+
+    async function deleteArticle(id) {
+      if (!confirm('Hapus artikel ini?')) return;
+      const a = articles.find(x => String(x.id) === String(id));
+      if (!a) return;
+
+      if (firebaseActive) {
+        try {
+          if (a.imagePath) {
+            await deleteObject(ref(storage, a.imagePath)).catch(() => {});
+          }
+          await deleteDoc(doc(db, 'articles', String(id)));
+        } catch (err) {
+          alert('Gagal menghapus artikel dari Firebase: ' + (err.message || err));
+        }
+      } else {
+        articles = articles.filter(x => String(x.id) !== String(id));
+        persistLocalArticles();
+        renderAdminTable();
+        renderPublicPortal();
+      }
+    }
+
+    function exportDataJson() {
+      const blob = new Blob([JSON.stringify(articles, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'zonasulsel-articles.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetDemoData() {
+      if (firebaseActive) {
+        alert('Mode Firebase sedang aktif. Kelola atau hapus data langsung melalui Panel Redaksi atau Firebase Console.');
+        return;
+      }
+      if (!confirm('Kembalikan seluruh data lokal ke contoh awal?')) return;
+      articles = [...DEFAULT_ARTICLES];
+      persistLocalArticles();
+      renderAdminTable();
+      renderPublicPortal();
+    }
+
+    // Expose functions to global scope for inline HTML handlers
+    window.switchMode = switchMode;
+    window.filterCategory = filterCategory;
+    window.setHeroSlide = setHeroSlide;
+    window.renderPublicPortal = renderPublicPortal;
+    window.goPage = goPage;
+    window.openArticleModal = openArticleModal;
+    window.closeArticleModal = closeArticleModal;
+    window.copyArticleLink = copyArticleLink;
+    window.renderAdminTable = renderAdminTable;
+    window.openArticleForm = openArticleForm;
+    window.closeArticleForm = closeArticleForm;
+    window.saveArticle = saveArticle;
+    window.deleteArticle = deleteArticle;
+    window.setCoverPath = setCoverPath;
+    window.previewCoverFile = previewCoverFile;
+    window.clearSelectedFile = clearSelectedFile;
+    window.updateUrlPreview = updateUrlPreview;
+    window.handleLogoUpload = handleLogoUpload;
+    window.exportDataJson = exportDataJson;
+    window.resetDemoData = resetDemoData;
+
+    // INIT
+    loadCustomLogo();
+    initCategoryNav();
+    initDataSource();
+    setInterval(() => {
+      const headlines = articles.filter(a => a.status === 'Tayang' && a.headline);
+      if (headlines.length > 1 && !document.getElementById('publicView').classList.contains('hidden')) {
+        heroIndex = (heroIndex + 1) % headlines.length;
+        renderHeroSlider();
+      }
+    }, 5500);
+  </script>
+</body>
+</html>
